@@ -1,7 +1,12 @@
+/*Gekyume Serna e Tallyson Pereira*/
+
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 #include "matriz1.h"
+
+
 
 /* Função para preencher a matriz com valores aleatórios entre 0 e 100 */
 void preenche_uso(Matriz* m) {
