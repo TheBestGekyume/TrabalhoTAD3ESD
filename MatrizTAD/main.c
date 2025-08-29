@@ -1,86 +1,141 @@
-/*Gekyume Serna e Tallyson Pereira*/
-
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 #include "matriz1.h"
 
-
-
-/* Função para preencher a matriz com valores aleatórios entre 0 e 100 */
-void preenche_uso(Matriz* m) {
+void preenche_acessos(Matriz *m)
+{
     srand(time(NULL));
+    int linhas = linhasMatriz(m);
+    int colunas = colunasMatriz(m);
 
-    for (int i = 0; i < m->lin; i++) {
-        for (int j = 0; j < m->col; j++) {
-            matriz_atribui(m, i, j, rand() % 101);
+    for (int i = 0; i < linhas; i++)
+    {
+        for (int j = 0; j < colunas; j++)
+        {
+            int uso = rand() % 51;
+            atribuiMatriz(m, i, j, uso);
         }
     }
 }
 
-/* Função para calcular e exibir a média de uso em uma hora específica */
-void mediaHora(const Matriz* m, int hora) {
-    long long soma = 0;
-    for (int i = 0; i < m->lin; i++) {
-        soma += matriz_acessa(m, i, hora);
+float mediaHorario(Matriz *m, int hora)
+{
+    if (hora < 0 || hora >= colunasMatriz(m))
+    {
+        return -1;
     }
-    printf("Média de uso na hora %d: %.2f\n", hora + 8, soma / (float)m->lin);
+
+    long long soma;
+    if (somaColunaMatriz(m, hora, &soma))
+    {
+        return (float)soma / linhasMatriz(m);
+    }
+    return -1;
 }
 
-/* Função para calcular e exibir o total de utilizações em um dia específico */
-void totalDia(const Matriz* m, int dia) {
-    long long soma = 0;
-    for (int j = 0; j < m->col; j++) {
-        soma += matriz_acessa(m, dia, j);
-    }
-    printf("Total de utilizações no dia %d: %lld\n", dia, soma);
-}
+void maiorUso(Matriz *m, int *dia_max, int *hora_max)
+{
+    int max = -1;
+    *dia_max = -1;
+    *hora_max = -1;
 
-/* Função para encontrar e exibir o dia e a hora com maior utilização */
-void maiorUso(const Matriz* m) {
-    int diaMaior = 0, horaMaior = 0;
-    int maior = matriz_acessa(m, 0, 0);
+    int linhas = linhasMatriz(m);
+    int colunas = colunasMatriz(m);
 
-    for (int i = 0; i < m->lin; i++) {
-        for (int j = 0; j < m->col; j++) {
-            int uso = matriz_acessa(m, i, j);
-            if (uso > maior) {
-                maior = uso;
-                diaMaior = i;
-                horaMaior = j;
+    for (int i = 0; i < linhas; i++)
+    {
+        for (int j = 0; j < colunas; j++)
+        {
+            int valor = acessaMatriz(m, i, j);
+            if (valor > max)
+            {
+                max = valor;
+                *dia_max = i;
+                *hora_max = j;
             }
         }
     }
-    printf("Maior uso: %d vezes no dia %d, hora %d\n", maior, diaMaior, horaMaior + 8);
 }
 
-int main() {
-    // Cria a matriz 7x14
-    Matriz* m = matriz_cria(7, 14);
-    if (!m) {
-        printf("Erro ao criar a matriz.\n");
+char *nomeDia(int dia)
+{
+    char *dias[] = {"Domingo", "Segunda", "Terca", "Quarta", "Quinta", "Sexta", "Sabado"};
+    if (dia >= 0 && dia <= 6)
+    {
+        return dias[dia];
+    }
+    return "Invalido";
+}
+
+int main()
+{
+    Matriz *uso_equipamentos = criaMatriz(7, 14);
+    if (!uso_equipamentos)
+    {
+        printf("Erro ao criar matriz!!!\n");
         return 1;
     }
 
-    // Preenche a matriz com valores aleatórios
-    preenche_uso(m);
+    preenche_acessos(uso_equipamentos);
 
-    // Exibe a matriz
-    printf("Matriz de uso dos equipamentos:\n");
-    matriz_exibe(m);
+    printf("Matriz de uso dos equipamentos (Dias x Horarios 8h-21h):\n");
+    printf("           8h  9h 10h 11h 12h 13h 14h 15h 16h 17h 18h 19h 20h 21h\n");
+    printf("--------------------------------------------------------------------------------\n");
 
-    // Exibe a média de utilização em uma hora específica
-    mediaHora(m, 9 - 8); // Hora 9
+    for (int i = 0; i < 7; i++)
+    {
+        printf("%s: ", nomeDia(i));
+        if (i == 1 || i == 2 || i == 3 || i == 4 || i == 5)
+            printf(" ");
+        for (int j = 0; j < 14; j++)
+        {
+            printf("%4d", acessaMatriz(uso_equipamentos, i, j));
+        }
+        printf("\n");
+    }
+    printf("\n");
 
-    // Exibe o total de utilizações no dia 3 (quarta-feira)
-    totalDia(m, 3);
+    printf("Media de uso por horario: \n");
+    int horas_exemplo[] = {0, 3, 6, 9, 12};
+    int num_exemplos = 5;
 
-    // Exibe o dia e a hora com maior utilização
-    maiorUso(m);
+    for (int i = 0; i < num_exemplos; i++)
+    {
+        int hora = horas_exemplo[i];
+        float media = mediaHorario(uso_equipamentos, hora);
+        if (media >= 0)
+        {
+            printf("Media de uso as %dh: %.2f atualizacoes: \n", hora + 8, media);
+        }
+    }
+    printf("\n");
 
-    // Libera a memória alocada
-    matriz_libera(m);
+    printf("Total de uso por dia: \n");
+    for (int d = 0; d < 7; d++)
+    {
+        long long total;
+        if (somaLinhaMatriz(uso_equipamentos, d, &total))
+        {
+            printf("Total de atualizacoes - %s: %lld\n", nomeDia(d), total);
+        }
+    }
+    printf("\n");
+
+    printf("Maior uso: \n");
+    int dia_max, hora_max;
+    maiorUso(uso_equipamentos, &dia_max, &hora_max);
+
+    if (dia_max >= 0 && hora_max >= 0)
+    {
+        int valor_max = acessaMatriz(uso_equipamentos, dia_max, hora_max);
+        printf("Maior uso encontrado: %d atualizacoes\n", valor_max);
+        printf("Dia: %s\n", nomeDia(dia_max));
+        printf("Horario: %dh\n", hora_max + 8);
+    }
+    printf("\n");
+
+    liberaMatriz(uso_equipamentos);
 
     return 0;
 }
